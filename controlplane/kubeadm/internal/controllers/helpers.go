@@ -68,6 +68,13 @@ func (r *KubeadmControlPlaneReconciler) reconcileKubeconfig(ctx context.Context,
 		if errors.Is(createErr, kubeconfig.ErrDependentCertificateNotFound) {
 			return ctrl.Result{RequeueAfter: dependentCertRequeueAfter}, nil
 		}
+
+		// If the secret already exists, it means we hit a cache issue.
+		// We return nil to allow the next reconciliation loop to pick it up.
+		if apierrors.IsAlreadyExists(createErr) {
+			return ctrl.Result{}, nil
+		}
+
 		// always return if we have just created in order to skip rotation checks
 		return ctrl.Result{}, createErr
 	case err != nil:
