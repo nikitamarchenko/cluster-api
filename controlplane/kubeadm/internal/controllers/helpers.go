@@ -75,6 +75,11 @@ func (r *KubeadmControlPlaneReconciler) reconcileKubeconfig(ctx context.Context,
 			return ctrl.Result{}, nil
 		}
 
+		// If the secret creation failed because of an invalid configuration, we should not retry.
+		if apierrors.IsInvalid(createErr) {
+			return ctrl.Result{}, nil
+		}
+
 		// always return if we have just created in order to skip rotation checks
 		return ctrl.Result{}, createErr
 	case err != nil:
